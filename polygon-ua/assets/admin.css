@@ -7,6 +7,9 @@
 .polygon-ua-ok{color:#00a32a}
 .polygon-ua-warn{color:#dba617}
 .polygon-ua-bad{color:#d63638}
+.polygon-ua-tip{color:#2271b1}
+.polygon-ua-ask{color:#8c8f94}
+#polygon-ua-link code{word-break:break-all}
 .polygon-ua-url{display:flex;gap:8px;margin:0 0 8px}
 .polygon-ua-url input{flex:1;min-width:0;background:#f6f7f7}
 .polygon-ua-avatar{display:flex;gap:22px;align-items:flex-start}
@@ -25,3 +28,8 @@
 .polygon-ua-card{padding:4px 14px 14px}
 }
 @media (max-width:480px){.polygon-ua-cats{grid-template-columns:1fr}}
+
+#polygon-ua-apply{max-width:520px;margin-top:4px}
+#polygon-ua-apply input.regular-text{width:100%;max-width:520px}
+.polygon-ua-apply-error{margin-left:8px;color:#646970}
+.polygon-ua-apply-error.is-error{color:#d63638}

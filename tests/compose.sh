@@ -12,7 +12,7 @@ docker run -d --name wpdb --network wpnet -e MARIADB_ROOT_PASSWORD=test mariadb:
 until docker exec wpdb mariadb -h127.0.0.1 -uroot -ptest -e 'select 1' >/dev/null 2>&1; do sleep 1; done
 up() { # назва, версія WordPress, образ PHP, порт
 	docker exec wpdb mariadb -uroot -ptest -e "create database $1 character set utf8mb4"
-	docker run -d --name "$1" --network wpnet -p "$4:80" --entrypoint sh \
+	docker run -d --name "$1" --network wpnet --add-host polygon.test:host-gateway -p "$4:80" --entrypoint sh \
 		-v "$HERE/tests:/tests:ro" -v "$WP/$2:/src:ro" -v "$HERE/polygon-ua:/plugin:ro" "$3" -c \
 		'cp -r /src/. /var/www/html/ && cp /tests/wp-config.php /var/www/html/ && cp /tests/htaccess /var/www/html/.htaccess && cp -r /plugin /var/www/html/wp-content/plugins/polygon-ua && a2enmod rewrite >/dev/null; mkdir -p /var/www/html/wp-content/uploads; chown -R www-data: /var/www/html/wp-content; exec apache2-foreground' >/dev/null
 }

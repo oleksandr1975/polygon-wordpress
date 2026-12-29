@@ -56,6 +56,50 @@
 		show( s.icon );
 	} );
 
+	// Перевірка зв'язку з POLYGON. Відповідь сервер сайту повертає вже готовим безпечним HTML.
+	$( '#polygon-ua-link' ).on( 'click', '#polygon-ua-check', function () {
+		var box = $( '#polygon-ua-link' ), button = $( this );
+		button.prop( 'disabled', true ).after( $( '<span class="description polygon-ua-wait">' ).text( ' ' + s.checking ) );
+		$.ajax( { url: s.ajax, method: 'POST', timeout: 120000, data: { action: 'polygon_ua_check', nonce: s.check } } ).done( function ( answer ) {
+			if ( answer && answer.success && answer.data && answer.data.html ) {
+				box.html( answer.data.html );
+			} else {
+				box.find( '.polygon-ua-wait' ).text( ' ' + s.failed );
+			}
+		} ).fail( function () {
+			box.find( '.polygon-ua-wait' ).text( ' ' + s.failed );
+			button.prop( 'disabled', false );
+		} );
+	} );
+
+	// Заявка на підключення: форма відкривається кнопкою.
+	$( '#polygon-ua-link' ).on( 'click', '#polygon-ua-apply-open', function () {
+		$( this ).closest( 'p' ).hide();
+		$( '#polygon-ua-apply' ).prop( 'hidden', false ).find( 'input[data-field="publisher"]' ).trigger( 'focus' );
+	} ).on( 'click', '#polygon-ua-apply-send', function () {
+		var box = $( '#polygon-ua-link' ), button = $( this ), error = box.find( '.polygon-ua-apply-error' ), data = { action: 'polygon_ua_apply', nonce: s.check };
+		box.find( '#polygon-ua-apply [data-field]' ).each( function () {
+			if ( 'checkbox' === this.type ) {
+				data[ $( this ).data( 'field' ) ] = this.checked ? 1 : '';
+			} else {
+				data[ $( this ).data( 'field' ) ] = this.value;
+			}
+		} );
+		button.prop( 'disabled', true );
+		error.removeClass( 'is-error' ).text( s.checking );
+		$.ajax( { url: s.ajax, method: 'POST', timeout: 120000, data: data } ).done( function ( answer ) {
+			if ( answer && answer.success && answer.data && answer.data.html ) {
+				box.html( answer.data.html );
+				return;
+			}
+			error.addClass( 'is-error' ).text( answer && answer.data && answer.data.message ? answer.data.message : s.failed );
+			button.prop( 'disabled', false );
+		} ).fail( function () {
+			error.addClass( 'is-error' ).text( s.failed );
+			button.prop( 'disabled', false );
+		} );
+	} );
+
 	// Чи справді сайт віддає стрічку. Питає браузер, а не сервер: так перевірка не залежить від налаштувань хостингу.
 	function works( url ) {
 		return fetch( url, { cache: 'no-store', credentials: 'omit' } ).then( function ( r ) {
