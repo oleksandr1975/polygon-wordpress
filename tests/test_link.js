@@ -43,8 +43,7 @@ async function run(browser, site) {
 
 	// Видання ще немає в POLYGON.
 	t = await check('unknown');
-	ok(site, 'видання немає', t.includes('Стрічка відкривається, але видання ще немає в POLYGON') && t.includes('Стрічка плагіна нам підходить.') && t.includes('Перевірено сьогодні о'), t);
-	ok(site, 'посилання на підтримку', await box.locator('a[href="https://polygon.ua/help/for-media/support"]').count() === 1);
+	ok(site, 'видання немає', t.includes('Стрічка відкривається, але видання ще немає в POLYGON') && t.includes('Стрічка плагіна нам підходить.') && t.includes('Перевірено сьогодні о') && t.includes('Подати заявку'), t);
 	const q = last();
 	ok(site, 'що надсилаємо', Object.keys(q).sort().join() === 'code,echo,echo_wrong,feed,path,site,type' && q.site === base + '/' && q.feed === base + '/polygon.xml' && /^[A-Za-z0-9]{32}$/.test(q.code) && q.type === 'application/json', JSON.stringify(q));
 	ok(site, 'сайт підтверджує свій код', q.echo[0] === 200 && q.echo[1] === 'polygon-ua:' + q.code && q.echo[2].startsWith('text/plain'), JSON.stringify(q.echo));
@@ -62,6 +61,9 @@ async function run(browser, site) {
 
 	t = await check('unknown_no');
 	ok(site, 'не підходить', t.includes('поки не підходить') && t.includes('У стрічці немає повного тексту') && t.includes('0 з 10'), t);
+	ok(site, 'не підходить: заявки немає', await box.locator('#polygon-ua-apply-open').count() === 0);
+	t = await check('other_feed');
+	ok(site, 'посилання на підтримку', await box.locator('a[href="https://polygon.ua/help/for-media/support"]').count() === 1);
 	t = await check('collecting');
 	ok(site, 'бачить стрічку', t.includes('POLYGON бачить стрічку') && t.includes('Останній раз забирав її сьогодні о 12:43.') && t.includes('Фото є не в усіх статтях') && t.includes('Статті без головного фото') && t.includes('Стаття без фото'), t);
 	ok(site, 'посилання на статті без фото', await box.locator(`a[href="${base}/2026/12/bez-foto/"]`).count() === 1 && await box.locator(`a[href="${base}/?p=5"]`).innerText() === base + '/?p=5');
@@ -96,6 +98,60 @@ async function run(browser, site) {
 	ok(site, 'зла відповідь у базі', !/<script|<img|javascript:|evil\.test/i.test(stored), stored.slice(0, 400));
 	await page.reload();
 	ok(site, 'зла відповідь після оновлення', !(await page.evaluate(() => window.hacked)) && !/<script|<img/i.test(await box.innerHTML()));
+
+	// Заявка на підключення.
+	const fill = async (v) => { for (const [k, x] of Object.entries(v)) { await box.locator(`#polygon-ua-apply [data-field="${k}"]`).fill(x); } };
+	const sendForm = async (mode) => {
+		fs.writeFileSync(DIR + '/mode', mode);
+		await page.click('#polygon-ua-apply-send');
+		await page.waitForFunction(() => { const b = document.querySelector('#polygon-ua-apply-send'); return !b || !b.disabled; }, null, { timeout: 90000 });
+		return box.innerText();
+	};
+	await check('unknown');
+	ok(site, 'форма спершу схована', await box.locator('#polygon-ua-apply').isHidden());
+	await page.click('#polygon-ua-apply-open');
+	ok(site, 'форма: назва й пошта підставлені', await box.locator('[data-field="outlet"]').inputValue() !== '' && (await box.locator('[data-field="email"]').inputValue()).includes('@') && await box.locator('[data-field="publisher"]').inputValue() === '');
+	ok(site, 'форма: посилання на правила', await box.locator('#polygon-ua-apply a[href="https://polygon.ua/help/for-media"]').count() === 1);
+	fs.rmSync(DIR + '/last.json', { force: true });
+	t = await sendForm('unknown');
+	ok(site, 'форма: порожню не надсилаємо', t.includes('Заповніть назву видання') && !fs.existsSync(DIR + '/last.json'), t);
+	await fill({ publisher: 'ТОВ «Приклад», ЄДРПОУ 12345678', phone: '+380 44 000 00 00' });
+	t = await sendForm('unknown');
+	ok(site, 'форма: без згоди не надсилаємо', t.includes('погодьтеся з правилами') && !fs.existsSync(DIR + '/last.json'), t);
+	await box.locator('[data-field="agree"]').check();
+	await fill({ email: 'не пошта' });
+	t = await sendForm('unknown');
+	ok(site, 'форма: погана пошта', t.includes('Перевірте адресу пошти') && !fs.existsSync(DIR + '/last.json'), t);
+	await fill({ email: 'red@example.com' });
+	t = await sendForm('apply_422');
+	ok(site, 'форма: відмова сервера видна, форма лишається', t.includes('Перевірте адресу пошти') && await box.locator('#polygon-ua-apply-send').count() === 1 && !/<script|<img/i.test(await box.innerHTML()) && await box.locator('[data-field="publisher"]').inputValue() !== '', t);
+	t = await sendForm('apply_500');
+	ok(site, 'форма: сервер мовчить', t.includes('Не вдалося зв’язатися з POLYGON') && await box.locator('#polygon-ua-apply-send').count() === 1, t);
+	t = await sendForm('unknown');
+	ok(site, 'заявку надіслано', t.includes('Заявку на підключення надіслано') && await box.locator('#polygon-ua-apply-open').count() === 0 && await box.locator('#polygon-ua-apply').count() === 0, t);
+	const a = last();
+	ok(site, 'заявка: що надсилаємо', a.path.endsWith('/v1/plugin/apply') && Object.keys(a).sort().join() === 'agree,code,contact,echo,echo_wrong,email,feed,outlet,path,phone,publisher,site,type'
+		&& a.site === base + '/' && a.publisher === 'ТОВ «Приклад», ЄДРПОУ 12345678' && a.email === 'red@example.com' && a.agree === true && a.echo[1] === 'polygon-ua:' + a.code, JSON.stringify(a));
+	await page.reload();
+	ok(site, 'заявка: після оновлення сторінки', (await box.innerText()).includes('Заявку на підключення надіслано'));
+	t = await check('unknown_applied');
+	ok(site, 'заявка: сервер пам’ятає', t.includes('Заявку на підключення надіслано') && await box.locator('#polygon-ua-apply-open').count() === 0, t);
+	// Сервер уже має заявку з цього сайту.
+	await check('unknown'); await page.click('#polygon-ua-apply-open'); await fill({ publisher: 'ФОП' }); await box.locator('[data-field="agree"]').check();
+	t = await sendForm('apply_already');
+	ok(site, 'заявка вже є', t.includes('Заявку на підключення надіслано'), t);
+	// Поки заповнювали форму, видання вже підключили з іншою стрічкою.
+	await check('unknown'); await page.click('#polygon-ua-apply-open'); await fill({ publisher: 'ФОП' }); await box.locator('[data-field="agree"]').check();
+	t = await sendForm('apply_refused');
+	ok(site, 'заявка не потрібна', t.includes('POLYGON бере ваші новини з іншої стрічки') && await box.locator('#polygon-ua-apply').count() === 0, t);
+	await check('unknown'); await page.click('#polygon-ua-apply-open'); await fill({ publisher: 'ФОП' }); await box.locator('[data-field="agree"]').check();
+	await sendForm('apply_evil');
+	ok(site, 'заявка: зла відповідь', !/<script|<img|javascript:/i.test(await box.innerHTML()) && !(await page.evaluate(() => window.hacked)));
+	const anon2 = await browser.newContext();
+	fs.rmSync(DIR + '/last.json', { force: true });
+	let r2 = await anon2.request.post(base + '/wp-admin/admin-ajax.php', { form: { action: 'polygon_ua_apply', nonce: await page.evaluate(() => window.polygonUa.check), outlet: 'x', publisher: 'x', contact: 'x', email: 'a@b.test', agree: '1' } });
+	ok(site, 'заявка: без входу', ([400, 403].includes(r2.status()) || ['0', '-1'].includes(await r2.text())) && !fs.existsSync(DIR + '/last.json'), String(r2.status()));
+	await anon2.close();
 
 	// Чужі не можуть запустити перевірку.
 	fs.rmSync(DIR + '/last.json', { force: true });

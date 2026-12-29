@@ -28,3 +28,8 @@
 .polygon-ua-card{padding:4px 14px 14px}
 }
 @media (max-width:480px){.polygon-ua-cats{grid-template-columns:1fr}}
+
+#polygon-ua-apply{max-width:520px;margin-top:4px}
+#polygon-ua-apply input.regular-text{width:100%;max-width:520px}
+.polygon-ua-apply-error{margin-left:8px;color:#646970}
+.polygon-ua-apply-error.is-error{color:#d63638}

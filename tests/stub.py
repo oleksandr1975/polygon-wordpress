@@ -18,6 +18,7 @@ ANSWERS = {
     "other_feed": {"state": "other_feed", "our_feed": "SITE/feed/", "verdict": "ok", "points": [], "no_photo": []},
     "paused": {"state": "paused", "verdict": "ok", "points": [], "no_photo": []},
     "unknown": {"state": "unknown", "verdict": "ok", "points": [], "no_photo": []},
+    "unknown_applied": {"state": "unknown", "verdict": "ok", "applied": True, "points": [], "no_photo": []},
     "unknown_no": {"state": "unknown", "verdict": "no", "points": [{"code": "text", "state": "bad", "title": "У стрічці немає повного тексту", "text": "Повний текст знайшли у 0 з 10 статей."}], "no_photo": []},
     "unreachable": {"state": "unreachable", "reason": "Сайт не пускає нашу програму: відповів кодом 403. Дозвольте в захисті сайту робота PolygonBot."},
     "unverified": {"state": "unverified", "reason": "Сайт не підтвердив запит. Перевірте, чи сторінки сайту не віддає кеш замість WordPress."},
@@ -55,6 +56,17 @@ class Handler(BaseHTTPRequestHandler):
             self.connection.close()
             return
         status, body = 200, None
+        if self.path.endswith("/apply"):
+            # Заявка: режими apply_* кажуть, що відповісти; інакше — «надіслано».
+            answers = {"apply_already": {"state": "already"}, "apply_refused": {"state": "refused", "reason": "x", "check": json.loads(json.dumps(ANSWERS["other_feed"]).replace("SITE", site))},
+                       "apply_evil": {"state": "refused", "check": json.loads(json.dumps(ANSWERS["evil"]).replace("SITE", site))}}
+            if mode == "apply_422":
+                status, body = 422, {"detail": "Перевірте адресу пошти. " + EVIL}
+            elif mode == "apply_500":
+                status, body = 500, "<html>"
+            else:
+                body = answers.get(mode, {"state": "sent"})
+            mode = "done"
         if mode == "429":
             status, body = 429, {"detail": "Забагато перевірок. Спробуйте за годину. " + EVIL}
         elif mode == "422":
@@ -63,7 +75,7 @@ class Handler(BaseHTTPRequestHandler):
             status, body = 500, "<html>Internal Server Error</html>"
         elif mode == "garbage":
             body = "<html>" + EVIL
-        else:
+        elif mode != "done":
             body = json.loads(json.dumps(ANSWERS[mode]).replace("SITE", site))
         out = (body if isinstance(body, str) else json.dumps(body)).encode()
         self.send_response(status)

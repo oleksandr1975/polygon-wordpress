@@ -17,6 +17,7 @@ class Polygon_UA_Link {
 
 	const SERVER = 'https://polygon.ua/api/v1/plugin/check';
 	const HELP   = 'https://polygon.ua/help/for-media/support';
+	const RULES  = 'https://polygon.ua/help/for-media';
 	const CODE   = 'polygon_ua_code';
 	const RESULT = 'polygon_ua_link';
 	const ANSWER = 'polygon-ua:';
@@ -26,6 +27,7 @@ class Polygon_UA_Link {
 	 */
 	public static function start() {
 		add_action( 'wp_ajax_polygon_ua_check', array( __CLASS__, 'ajax' ) );
+		add_action( 'wp_ajax_polygon_ua_apply', array( __CLASS__, 'ajax_apply' ) );
 	}
 
 	/**
@@ -76,37 +78,106 @@ class Polygon_UA_Link {
 	}
 
 	/**
-	 * Питає POLYGON і повертає перевірену відповідь.
-	 *
-	 * @return array
+	 * Подали заявку на підключення.
 	 */
-	private static function ask(): array {
+	public static function ajax_apply() {
+		check_ajax_referer( 'polygon_ua_check', 'nonce' );
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_send_json_error( null, 403 );
+		}
+		$form = array();
+		foreach ( array(
+			'outlet'    => 200,
+			'publisher' => 300,
+			'contact'   => 100,
+			'phone'     => 50,
+		) as $field => $max ) {
+			// phpcs:ignore WordPress.Security.NonceVerification.Missing -- позначку перевірено вище.
+			$form[ $field ] = isset( $_POST[ $field ] ) ? self::text( sanitize_text_field( wp_unslash( $_POST[ $field ] ) ), $max ) : '';
+		}
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- позначку перевірено вище.
+		$form['email'] = isset( $_POST['email'] ) ? sanitize_email( wp_unslash( $_POST['email'] ) ) : '';
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- позначку перевірено вище.
+		$form['agree'] = ! empty( $_POST['agree'] );
+		if ( '' === $form['outlet'] || '' === $form['publisher'] || '' === $form['contact'] || ! $form['agree'] ) {
+			wp_send_json_error( array( 'message' => __( 'Заповніть назву видання, видавця, контактну особу й пошту та погодьтеся з правилами.', 'polygon-ua' ) ) );
+		}
+		if ( ! is_email( $form['email'] ) ) {
+			wp_send_json_error( array( 'message' => __( 'Перевірте адресу пошти.', 'polygon-ua' ) ) );
+		}
+		list( $status, $data ) = self::send( 'apply', $form );
+		$state                 = is_array( $data ) && isset( $data['state'] ) ? $data['state'] : '';
+		if ( 200 === $status && in_array( $state, array( 'sent', 'already' ), true ) ) {
+			$result = get_option( self::RESULT );
+			$result = is_array( $result ) ? $result : array();
+			$result = array_merge(
+				$result,
+				array(
+					'time'    => time(),
+					'state'   => 'unknown',
+					'applied' => true,
+				)
+			);
+			update_option( self::RESULT, $result, false );
+		} elseif ( 200 === $status && 'refused' === $state && isset( $data['check'] ) && is_array( $data['check'] ) && isset( $data['check']['state'] ) ) {
+			// Поки заповнювали форму, щось змінилося: показуємо, що POLYGON бачить зараз.
+			$result = array_merge( array( 'time' => time() ), self::clean( $data['check'] ) );
+			update_option( self::RESULT, $result, false );
+		} else {
+			$why = in_array( $status, array( 422, 429 ), true ) && is_array( $data ) && isset( $data['detail'] ) && is_string( $data['detail'] ) ? self::text( $data['detail'] ) : __( 'Не вдалося зв’язатися з POLYGON. Спробуйте пізніше.', 'polygon-ua' );
+			wp_send_json_error( array( 'message' => $why ) );
+		}
+		ob_start();
+		self::card( $result );
+		wp_send_json_success( array( 'html' => ob_get_clean() ) );
+	}
+
+	/**
+	 * Надсилає запит до POLYGON: адресу сайту, адресу стрічки, разовий код і, для заявки, поля форми.
+	 *
+	 * @param string $what  check або apply.
+	 * @param array  $extra Поля форми заявки.
+	 * @return array Код відповіді (0 — відповіді немає) і розібрана відповідь.
+	 */
+	private static function send( string $what, array $extra = array() ): array {
 		$code = wp_generate_password( 32, false );
 		set_transient( self::CODE, $code, 5 * MINUTE_IN_SECONDS );
+		$server   = defined( 'POLYGON_UA_SERVER' ) ? POLYGON_UA_SERVER : self::SERVER;
 		$response = wp_remote_post(
-			defined( 'POLYGON_UA_SERVER' ) ? POLYGON_UA_SERVER : self::SERVER,
+			'apply' === $what ? preg_replace( '#/check$#', '/apply', $server ) : $server,
 			array(
 				'timeout' => 60,
 				'headers' => array( 'Content-Type' => 'application/json' ),
 				'body'    => wp_json_encode(
-					array(
-						'site' => home_url( '/' ),
-						'feed' => Polygon_UA_Feed::address(),
-						'code' => $code,
+					array_merge(
+						$extra,
+						array(
+							'site' => home_url( '/' ),
+							'feed' => Polygon_UA_Feed::address(),
+							'code' => $code,
+						)
 					)
 				),
 			)
 		);
 		delete_transient( self::CODE );
-		$out = array(
+		if ( is_wp_error( $response ) ) {
+			return array( 0, null );
+		}
+		return array( (int) wp_remote_retrieve_response_code( $response ), json_decode( wp_remote_retrieve_body( $response ), true ) );
+	}
+
+	/**
+	 * Питає POLYGON і повертає перевірену відповідь.
+	 *
+	 * @return array
+	 */
+	private static function ask(): array {
+		list( $status, $data ) = self::send( 'check' );
+		$out                   = array(
 			'time'  => time(),
 			'state' => 'no_server',
 		);
-		if ( is_wp_error( $response ) ) {
-			return $out;
-		}
-		$status = (int) wp_remote_retrieve_response_code( $response );
-		$data   = json_decode( wp_remote_retrieve_body( $response ), true );
 		if ( in_array( $status, array( 422, 429 ), true ) && is_array( $data ) && isset( $data['detail'] ) && is_string( $data['detail'] ) ) {
 			$out['state']  = 'refused';
 			$out['reason'] = self::text( $data['detail'] );
@@ -141,6 +212,7 @@ class Polygon_UA_Link {
 		$out['reason']     = self::text( $data['reason'] ?? '' );
 		$out['polled']     = isset( $data['polled_at'] ) && is_string( $data['polled_at'] ) ? (int) strtotime( $data['polled_at'] ) : 0;
 		$out['feed_error'] = ! empty( $data['feed_error'] );
+		$out['applied']    = isset( $data['applied'] ) && true === $data['applied'];
 		$out['our_feed']   = isset( $data['our_feed'] ) && is_string( $data['our_feed'] ) ? esc_url_raw( $data['our_feed'], array( 'http', 'https' ) ) : '';
 		$out['verdict']    = isset( $data['verdict'] ) && in_array( $data['verdict'], array( 'ok', 'fix', 'no' ), true ) ? $data['verdict'] : '';
 		$out['points']     = array();
@@ -249,8 +321,15 @@ class Polygon_UA_Link {
 				self::line( 'warn', __( 'Видання є в POLYGON, але зараз ми не беремо його новини', 'polygon-ua' ), sprintf( esc_html__( 'Щоб дізнатися чому, напишіть у %s.', 'polygon-ua' ), self::help() ) );
 				break;
 			case 'unknown':
-				/* translators: %s: посилання «Підтримку для партнерів». */
-				self::line( 'no' === ( $r['verdict'] ?? '' ) ? 'warn' : 'ok', __( 'Стрічка відкривається, але видання ще немає в POLYGON', 'polygon-ua' ), $fit . ' ' . sprintf( esc_html__( 'Щоб подати заявку, напишіть у %s. Чи показувати видання, вирішує редакція POLYGON.', 'polygon-ua' ), self::help() ) );
+				$fits_us = 'no' !== ( $r['verdict'] ?? '' );
+				if ( ! empty( $r['applied'] ) ) {
+					self::line( 'ok', __( 'Заявку на підключення надіслано', 'polygon-ua' ), esc_html__( 'Редакція POLYGON розгляне її і відповість на пошту, яку ви вказали. Коли видання підключать, тут з’явиться «POLYGON бачить стрічку».', 'polygon-ua' ) );
+				} elseif ( $fits_us ) {
+					self::line( 'ok', __( 'Стрічка відкривається, але видання ще немає в POLYGON', 'polygon-ua' ), $fit . ' ' . esc_html__( 'Подайте заявку: це чотири поля. Чи показувати видання, вирішує редакція POLYGON.', 'polygon-ua' ) );
+					$form = true;
+				} else {
+					self::line( 'warn', __( 'Стрічка відкривається, але видання ще немає в POLYGON', 'polygon-ua' ), $fit . ' ' . esc_html__( 'Виправте це, перевірте ще раз, і тут з’явиться кнопка заявки.', 'polygon-ua' ) );
+				}
 				break;
 			case 'unreachable':
 				self::line( 'bad', __( 'POLYGON не може відкрити стрічку', 'polygon-ua' ), esc_html( $r['reason'] ?? '' ) );
@@ -275,8 +354,53 @@ class Polygon_UA_Link {
 			}
 			self::line( 'warn', __( 'Статті без головного фото', 'polygon-ua' ), implode( '<br />', $links ) );
 		}
+		if ( ! empty( $form ) ) {
+			self::form();
+		}
 		echo '<p><button type="button" class="button" id="polygon-ua-check">' . esc_html( $again ) . '</button> <span class="description">';
 		/* translators: %s: коли, наприклад «сьогодні о 12:43». */
 		echo esc_html( sprintf( __( 'Перевірено %s.', 'polygon-ua' ), Polygon_UA_Settings::when( (int) $r['time'] ) ) ) . '</span></p>';
+	}
+
+	/**
+	 * Форма заявки на підключення. Спершу видно лише кнопку «Подати заявку».
+	 */
+	private static function form() {
+		$user   = wp_get_current_user();
+		$fields = array(
+			'outlet'    => array( __( 'Назва видання', 'polygon-ua' ), get_bloginfo( 'name' ), 200, 'text', '' ),
+			'publisher' => array( __( 'Видавець', 'polygon-ua' ), '', 300, 'text', __( 'Назва компанії та ЄДРПОУ або ім’я та прізвище, якщо видавець — приватна особа.', 'polygon-ua' ) ),
+			'contact'   => array( __( 'Контактна особа', 'polygon-ua' ), $user->display_name, 100, 'text', '' ),
+			'email'     => array( __( 'Пошта для відповіді', 'polygon-ua' ), $user->user_email, 200, 'email', '' ),
+			'phone'     => array( __( 'Телефон (необов’язково)', 'polygon-ua' ), '', 50, 'tel', '' ),
+		);
+		echo '<p><button type="button" class="button button-primary" id="polygon-ua-apply-open">' . esc_html__( 'Подати заявку', 'polygon-ua' ) . '</button></p>';
+		echo '<div id="polygon-ua-apply" hidden>';
+		foreach ( $fields as $name => $field ) {
+			echo '<p><label for="polygon-ua-' . esc_attr( $name ) . '">' . esc_html( $field[0] ) . '</label><br />';
+			echo '<input type="' . esc_attr( $field[3] ) . '" class="regular-text" id="polygon-ua-' . esc_attr( $name ) . '" data-field="' . esc_attr( $name ) . '" maxlength="' . esc_attr( $field[2] ) . '" value="' . esc_attr( $field[1] ) . '" />';
+			if ( '' !== $field[4] ) {
+				echo '<br /><span class="description">' . esc_html( $field[4] ) . '</span>';
+			}
+			echo '</p>';
+		}
+		echo '<p><label><input type="checkbox" data-field="agree" /> ';
+		$rules = '<a href="' . esc_url( self::RULES ) . '" target="_blank" rel="noopener">' . esc_html__( 'правила для видань', 'polygon-ua' ) . '</a>';
+		/* translators: %s: посилання «правила для видань». */
+		$agree = sprintf( esc_html__( 'Приймаю %s POLYGON.', 'polygon-ua' ), $rules );
+		echo wp_kses(
+			$agree,
+			array(
+				'a' => array(
+					'href'   => array(),
+					'target' => array(),
+					'rel'    => array(),
+				),
+			)
+		);
+		echo '</label></p>';
+		echo '<p class="description">' . esc_html__( 'Разом із цими полями плагін надішле нам адресу сайту та адресу стрічки. Більше нічого.', 'polygon-ua' ) . '</p>';
+		echo '<p><button type="button" class="button button-primary" id="polygon-ua-apply-send">' . esc_html__( 'Надіслати заявку', 'polygon-ua' ) . '</button> <span class="polygon-ua-apply-error" role="alert"></span></p>';
+		echo '</div>';
 	}
 }
