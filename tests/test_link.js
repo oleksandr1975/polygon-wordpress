@@ -160,6 +160,24 @@ async function run(browser, site) {
 	ok(site, 'заявка: без входу', ([400, 403].includes(r2.status()) || ['0', '-1'].includes(await r2.text())) && !fs.existsSync(DIR + '/last.json'), String(r2.status()));
 	await anon2.close();
 
+	// Що редакція вирішила щодо заявки.
+	t = await check('app_new');
+	ok(site, 'заявка: чекає', t.includes('Заявку подано, вона чекає розгляду') && t.includes('Ви подали її сьогодні о 19:30.') && await box.locator('#polygon-ua-apply-open').count() === 0, t);
+	t = await check('app_review');
+	ok(site, 'заявка: розглядаємо', t.includes('Заявку розглядає редакція POLYGON') && await box.locator('#polygon-ua-apply-open').count() === 0, t);
+	t = await check('app_review_reason');
+	ok(site, 'заявка: причину показуємо лише при відмові', !t.includes('ТАЄМНА'), t);
+	t = await check('app_refused');
+	ok(site, 'заявка: відмова з причиною', t.includes('Заявку розглянули сьогодні о 20:10. Поки не підключаємо') && t.includes('Причина: На сайті немає сторінки з контактами редакції.') && t.includes('подайте заявку ще раз') && await box.locator('#polygon-ua-apply-open').count() === 1, t);
+	await page.reload();
+	ok(site, 'заявка: відмова після оновлення', (await box.innerText()).includes('Причина: На сайті немає сторінки з контактами'));
+	t = await check('app_refused_no');
+	ok(site, 'заявка: відмова, а стрічка не підходить', t.includes('Заявку розглянули. Поки не підключаємо') && !t.includes('Причина:') && await box.locator('#polygon-ua-apply-open').count() === 0, t);
+	for (const mode of ['app_evil', 'app_evil_stage']) {
+		await check(mode);
+		ok(site, 'заявка: зла відповідь ' + mode, !/<script|<img|onerror=/i.test(await box.innerHTML()) && !(await page.evaluate(() => window.hacked)));
+	}
+
 	// Чужі не можуть запустити перевірку.
 	fs.rmSync(DIR + '/last.json', { force: true });
 	r = await ctx.request.post(base + '/wp-admin/admin-ajax.php', { form: { action: 'polygon_ua_check', nonce: 'bad' } });
