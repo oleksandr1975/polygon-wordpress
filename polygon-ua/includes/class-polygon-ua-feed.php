@@ -74,7 +74,7 @@ class Polygon_UA_Feed {
 			Polygon_UA_Link::answer( $code ); // POLYGON «передзвонює» під час перевірки зв'язку.
 		}
 		if ( ! defined( 'DONOTCACHEPAGE' ) ) {
-			define( 'DONOTCACHEPAGE', true ); // Плагіни кешу не мають віддавати стару стрічку.
+			define( 'DONOTCACHEPAGE', true ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedConstantFound -- загальна стала плагінів кешу: вони не мають віддавати стару стрічку.
 		}
 		$feed = self::get();
 		while ( ob_get_level() && ob_end_clean() ) {
@@ -173,12 +173,12 @@ class Polygon_UA_Feed {
 		// WPML.
 		$wpml = defined( 'ICL_SITEPRESS_VERSION' );
 		if ( $wpml ) {
-			$current = apply_filters( 'wpml_current_language', null );
-			do_action( 'wpml_switch_language', 'uk' );
+			$current = apply_filters( 'wpml_current_language', null ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- це хук плагіна WPML.
+			do_action( 'wpml_switch_language', 'uk' ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- це хук плагіна WPML.
 		}
 		$query = new WP_Query( $args );
 		if ( $wpml ) {
-			do_action( 'wpml_switch_language', $current );
+			do_action( 'wpml_switch_language', $current ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- це хук плагіна WPML.
 		}
 		return $query->posts;
 	}
