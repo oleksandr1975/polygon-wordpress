@@ -85,6 +85,7 @@
 				data[ $( this ).data( 'field' ) ] = this.value;
 			}
 		} );
+		box.find( '.polygon-ua-wrong' ).removeClass( 'polygon-ua-wrong' );
 		button.prop( 'disabled', true );
 		error.removeClass( 'is-error' ).text( s.checking );
 		$.ajax( { url: s.ajax, method: 'POST', timeout: 120000, data: data } ).done( function ( answer ) {
@@ -93,6 +94,9 @@
 				return;
 			}
 			error.addClass( 'is-error' ).text( answer && answer.data && answer.data.message ? answer.data.message : s.failed );
+			if ( answer && answer.data && answer.data.field ) {
+				box.find( '#polygon-ua-apply [data-field="' + String( answer.data.field ).replace( /[^a-z]/g, '' ) + '"]' ).addClass( 'polygon-ua-wrong' ).trigger( 'focus' );
+			}
 			button.prop( 'disabled', false );
 		} ).fail( function () {
 			error.addClass( 'is-error' ).text( s.failed );

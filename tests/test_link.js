@@ -114,14 +114,21 @@ async function run(browser, site) {
 	ok(site, 'форма: посилання на правила', await box.locator('#polygon-ua-apply a[href="https://polygon.ua/help/for-media"]').count() === 1);
 	fs.rmSync(DIR + '/last.json', { force: true });
 	t = await sendForm('unknown');
-	ok(site, 'форма: порожню не надсилаємо', t.includes('Заповніть назву видання') && !fs.existsSync(DIR + '/last.json'), t);
+	ok(site, 'форма: без видавця', t.includes('Впишіть видавця') && !t.includes('назву видання') && !t.includes('пошт') && !fs.existsSync(DIR + '/last.json') && await box.locator('[data-field="publisher"].polygon-ua-wrong').count() === 1, t);
 	await fill({ publisher: 'ТОВ «Приклад», ЄДРПОУ 12345678', phone: '+380 44 000 00 00' });
 	t = await sendForm('unknown');
-	ok(site, 'форма: без згоди не надсилаємо', t.includes('погодьтеся з правилами') && !fs.existsSync(DIR + '/last.json'), t);
+	ok(site, 'форма: без згоди — лише про позначку', t.includes('Поставте позначку «Приймаю правила для видань».') && !t.includes('Впишіть') && !t.includes('пошт') && !fs.existsSync(DIR + '/last.json') && await box.locator('[data-field="agree"].polygon-ua-wrong').count() === 1 && await box.locator('.polygon-ua-wrong').count() === 1, t);
 	await box.locator('[data-field="agree"]').check();
 	await fill({ email: 'не пошта' });
 	t = await sendForm('unknown');
-	ok(site, 'форма: погана пошта', t.includes('Перевірте адресу пошти') && !fs.existsSync(DIR + '/last.json'), t);
+	ok(site, 'форма: погана пошта', t.includes('Перевірте адресу пошти') && !fs.existsSync(DIR + '/last.json') && await box.locator('[data-field="email"].polygon-ua-wrong').count() === 1 && await box.locator('.polygon-ua-wrong').count() === 1, t);
+	for (const [field, word] of [['outlet', 'Впишіть назву видання.'], ['contact', 'Впишіть контактну особу.'], ['email', 'Впишіть пошту для відповіді.']]) {
+		const was = await box.locator(`[data-field="${field}"]`).inputValue();
+		await fill({ [field]: '  ' });
+		t = await sendForm('unknown');
+		ok(site, 'форма: порожнє поле ' + field, t.includes(word) && await box.locator(`[data-field="${field}"].polygon-ua-wrong`).count() === 1 && !fs.existsSync(DIR + '/last.json'), t);
+		await fill({ [field]: field === 'email' ? 'не пошта' : was });
+	}
 	await fill({ email: 'red@example.com' });
 	t = await sendForm('apply_422');
 	ok(site, 'форма: відмова сервера видна, форма лишається', t.includes('Перевірте адресу пошти') && await box.locator('#polygon-ua-apply-send').count() === 1 && !/<script|<img/i.test(await box.innerHTML()) && await box.locator('[data-field="publisher"]').inputValue() !== '', t);

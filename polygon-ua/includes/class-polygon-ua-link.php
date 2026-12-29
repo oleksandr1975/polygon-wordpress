@@ -99,11 +99,26 @@ class Polygon_UA_Link {
 		$form['email'] = isset( $_POST['email'] ) ? sanitize_email( wp_unslash( $_POST['email'] ) ) : '';
 		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- позначку перевірено вище.
 		$form['agree'] = ! empty( $_POST['agree'] );
-		if ( '' === $form['outlet'] || '' === $form['publisher'] || '' === $form['contact'] || ! $form['agree'] ) {
-			wp_send_json_error( array( 'message' => __( 'Заповніть назву видання, видавця, контактну особу й пошту та погодьтеся з правилами.', 'polygon-ua' ) ) );
+		// Називаємо саме те поле, з яким щось не так (Олександр, 29.12.2026).
+		$missing = array(
+			'outlet'    => __( 'Впишіть назву видання.', 'polygon-ua' ),
+			'publisher' => __( 'Впишіть видавця: назву компанії або ім’я та прізвище.', 'polygon-ua' ),
+			'contact'   => __( 'Впишіть контактну особу.', 'polygon-ua' ),
+		);
+		foreach ( $missing as $field => $message ) {
+			if ( '' === $form[ $field ] ) {
+				self::wrong( $field, $message );
+			}
+		}
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- позначку перевірено вище.
+		if ( ! isset( $_POST['email'] ) || '' === trim( (string) wp_unslash( $_POST['email'] ) ) ) { // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- лише перевіряємо, чи порожньо.
+			self::wrong( 'email', __( 'Впишіть пошту для відповіді.', 'polygon-ua' ) );
 		}
 		if ( ! is_email( $form['email'] ) ) {
-			wp_send_json_error( array( 'message' => __( 'Перевірте адресу пошти.', 'polygon-ua' ) ) );
+			self::wrong( 'email', __( 'Перевірте адресу пошти: вона записана з помилкою.', 'polygon-ua' ) );
+		}
+		if ( ! $form['agree'] ) {
+			self::wrong( 'agree', __( 'Поставте позначку «Приймаю правила для видань».', 'polygon-ua' ) );
 		}
 		list( $status, $data ) = self::send( 'apply', $form );
 		$state                 = is_array( $data ) && isset( $data['state'] ) ? $data['state'] : '';
@@ -130,6 +145,21 @@ class Polygon_UA_Link {
 		ob_start();
 		self::card( $result );
 		wp_send_json_success( array( 'html' => ob_get_clean() ) );
+	}
+
+	/**
+	 * Відповідь форми заявки: яке поле виправити і що з ним не так.
+	 *
+	 * @param string $field   Поле форми.
+	 * @param string $message Що не так.
+	 */
+	private static function wrong( string $field, string $message ) {
+		wp_send_json_error(
+			array(
+				'field'   => $field,
+				'message' => $message,
+			)
+		);
 	}
 
 	/**
@@ -325,7 +355,7 @@ class Polygon_UA_Link {
 				if ( ! empty( $r['applied'] ) ) {
 					self::line( 'ok', __( 'Заявку на підключення надіслано', 'polygon-ua' ), esc_html__( 'Редакція POLYGON розгляне її і відповість на пошту, яку ви вказали. Коли видання підключать, тут з’явиться «POLYGON бачить стрічку».', 'polygon-ua' ) );
 				} elseif ( $fits_us ) {
-					self::line( 'ok', __( 'Стрічка відкривається, але видання ще немає в POLYGON', 'polygon-ua' ), $fit . ' ' . esc_html__( 'Подайте заявку: це чотири поля. Чи показувати видання, вирішує редакція POLYGON.', 'polygon-ua' ) );
+					self::line( 'ok', __( 'Стрічка відкривається, але видання ще немає в POLYGON', 'polygon-ua' ), $fit . ' ' . esc_html__( 'Подайте заявку: це коротка форма. Чи показувати видання, вирішує редакція POLYGON.', 'polygon-ua' ) );
 					$form = true;
 				} else {
 					self::line( 'warn', __( 'Стрічка відкривається, але видання ще немає в POLYGON', 'polygon-ua' ), $fit . ' ' . esc_html__( 'Виправте це, перевірте ще раз, і тут з’явиться кнопка заявки.', 'polygon-ua' ) );

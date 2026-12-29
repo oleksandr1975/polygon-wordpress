@@ -33,3 +33,5 @@
 #polygon-ua-apply input.regular-text{width:100%;max-width:520px}
 .polygon-ua-apply-error{margin-left:8px;color:#646970}
 .polygon-ua-apply-error.is-error{color:#d63638}
+#polygon-ua-apply input.polygon-ua-wrong{border-color:#d63638;box-shadow:0 0 0 1px #d63638}
+#polygon-ua-apply input[type=checkbox].polygon-ua-wrong{outline:2px solid #d63638;outline-offset:1px}
