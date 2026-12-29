@@ -1,6 +1,7 @@
 <?xml version="1.0"?>
 <ruleset name="polygon-ua">
 	<file>polygon-ua</file>
+	<arg name="extensions" value="php"/>
 	<rule ref="WordPress"/>
 	<!-- Назви властивостей DOM у PHP саме такі: parentNode, textContent. -->
 	<rule ref="WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase"><severity>0</severity></rule>

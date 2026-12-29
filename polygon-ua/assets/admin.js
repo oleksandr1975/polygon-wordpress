@@ -1,0 +1,102 @@
+/* Екран «Налаштування → POLYGON.UA»: копіювання адреси, вибір аватарки, перевірка, чи відкривається стрічка. */
+( function ( $, s ) {
+	'use strict';
+
+	var address = $( '#polygon-ua-address' );
+
+	$( '#polygon-ua-copy' ).on( 'click', function () {
+		var button = $( this ), label = button.text();
+		var done = function () {
+			button.text( s.copied );
+			setTimeout( function () {
+				button.text( label );
+			}, 2000 );
+		};
+		if ( navigator.clipboard && window.isSecureContext ) {
+			navigator.clipboard.writeText( address.val() ).then( done );
+		} else {
+			address.trigger( 'focus' ).trigger( 'select' );
+			document.execCommand( 'copy' );
+			done();
+		}
+	} );
+
+	// Аватарка.
+	var frame;
+	function show( url ) {
+		$( '#polygon-ua-big, #polygon-ua-small' ).each( function () {
+			var box = $( this );
+			if ( ! box.data( 'letter' ) ) {
+				box.data( 'letter', box.find( 'img' ).length ? ' ' : box.text() );
+			}
+			if ( url ) {
+				box.empty().append( $( '<img alt="">' ).attr( 'src', url ) );
+			} else {
+				box.text( box.data( 'letter' ) );
+			}
+		} );
+	}
+	$( '#polygon-ua-choose' ).on( 'click', function () {
+		if ( ! frame ) {
+			frame = wp.media( { title: s.choose, button: { text: s.use }, library: { type: 'image' }, multiple: false } );
+			frame.on( 'select', function () {
+				var image = frame.state().get( 'selection' ).first().toJSON();
+				$( '#polygon-ua-avatar' ).val( image.id );
+				$( '#polygon-ua-remove' ).prop( 'hidden', false );
+				$( '#polygon-ua-avatar-note' ).text( s.unsaved );
+				show( image.url );
+			} );
+		}
+		frame.open();
+	} );
+	$( '#polygon-ua-remove' ).on( 'click', function () {
+		$( '#polygon-ua-avatar' ).val( 0 );
+		$( this ).prop( 'hidden', true );
+		$( '#polygon-ua-avatar-note' ).text( s.unsaved );
+		show( s.icon );
+	} );
+
+	// Чи справді сайт віддає стрічку. Питає браузер, а не сервер: так перевірка не залежить від налаштувань хостингу.
+	function works( url ) {
+		return fetch( url, { cache: 'no-store', credentials: 'omit' } ).then( function ( r ) {
+			return r.ok ? r.text() : '';
+		} ).then( function ( text ) {
+			return text.indexOf( '<rss' ) !== -1;
+		} ).catch( function () {
+			return false;
+		} );
+	}
+	function setPlain( plain ) {
+		if ( plain === ( 1 === parseInt( s.plain, 10 ) ) ) {
+			return;
+		}
+		$.post( s.ajax, { action: 'polygon_ua_address', nonce: s.nonce, plain: plain ? 1 : 0 } ).done( function ( answer ) {
+			s.plain = plain ? 1 : 0;
+			if ( answer && answer.success ) {
+				address.val( answer.data.address );
+				$( '#polygon-ua-open' ).attr( 'href', answer.data.address );
+			}
+		} );
+	}
+	function broken() {
+		$( '#polygon-ua-state' ).empty().append(
+			$( '<span class="dashicons dashicons-dismiss polygon-ua-bad">' ),
+			$( '<div>' ).append( $( '<strong>' ).text( s.broken ), '<br>', document.createTextNode( s.brokenAt ) )
+		);
+	}
+	if ( window.fetch && s.spare.indexOf( location.origin + '/' ) === 0 ) {
+		( s.pretty ? works( s.pretty ) : Promise.resolve( false ) ).then( function ( pretty ) {
+			if ( pretty ) {
+				setPlain( false );
+				return;
+			}
+			works( s.spare ).then( function ( spare ) {
+				if ( ! spare ) {
+					broken();
+				} else if ( s.pretty ) {
+					setPlain( true );
+				}
+			} );
+		} );
+	}
+}( jQuery, window.polygonUa ) );

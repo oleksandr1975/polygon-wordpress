@@ -41,7 +41,8 @@ class Polygon_UA_Feed {
 	 * @return string
 	 */
 	public static function address(): string {
-		return get_option( 'permalink_structure' ) ? home_url( '/' . self::FILE ) : home_url( '/?' . self::PARAM . '=1' );
+		$pretty = get_option( 'permalink_structure' ) && ! get_option( Polygon_UA_Settings::PLAIN );
+		return $pretty ? home_url( '/' . self::FILE ) : home_url( '/?' . self::PARAM . '=1' );
 	}
 
 	/**
@@ -140,7 +141,19 @@ class Polygon_UA_Feed {
 			'order'               => 'DESC',
 			'ignore_sticky_posts' => true,
 			'no_found_rows'       => true,
+			// Статті з позначкою «Не передавати в POLYGON».
+			'meta_query'          => array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- лише 50 статей, і готова копія зберігається.
+				array(
+					'key'     => Polygon_UA_Post::META,
+					'compare' => 'NOT EXISTS',
+				),
+			),
 		);
+		// Рубрики, з яких у налаштуваннях зняли позначку.
+		$skip = Polygon_UA_Settings::get()['skip_cats'];
+		if ( $skip ) {
+			$args['category__not_in'] = $skip;
+		}
 
 		// Сайт кількома мовами: беремо лише українську. Polylang.
 		if ( function_exists( 'pll_languages_list' ) ) {
@@ -166,6 +179,19 @@ class Polygon_UA_Feed {
 	}
 
 	/**
+	 * Скільки статей у стрічці і коли вийшла найновіша. Для екрана налаштувань.
+	 *
+	 * @return array{count:int,newest:int}
+	 */
+	public static function summary(): array {
+		$posts = self::posts();
+		return array(
+			'count'  => count( $posts ),
+			'newest' => $posts ? self::time( $posts[0], 'date' ) : 0,
+		);
+	}
+
+	/**
 	 * Складає стрічку.
 	 *
 	 * @return array{xml:string,etag:string,modified:int,version:string}
@@ -177,7 +203,7 @@ class Polygon_UA_Feed {
 			$items   .= self::item( $post );
 			$modified = max( $modified, self::time( $post, 'modified' ) );
 		}
-		$icon = get_site_icon_url( 512 );
+		$icon = Polygon_UA_Settings::avatar_url();
 		$name = Polygon_UA_Text::line( get_bloginfo( 'name' ) );
 
 		$xml = '<?xml version="1.0" encoding="UTF-8"?>' . "\n"
