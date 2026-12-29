@@ -20,6 +20,7 @@ class Polygon_UA_Link {
 	const RULES  = 'https://polygon.ua/help/for-media';
 	const CODE   = 'polygon_ua_code';
 	const RESULT = 'polygon_ua_link';
+	const FORM   = 'polygon_ua_form'; // Поля останньої заявки: щоб не набирати їх удруге. Зберігаються лише на цьому сайті.
 	const ANSWER = 'polygon-ua:';
 
 	/**
@@ -123,6 +124,9 @@ class Polygon_UA_Link {
 		list( $status, $data ) = self::send( 'apply', $form );
 		$state                 = is_array( $data ) && isset( $data['state'] ) ? $data['state'] : '';
 		if ( 200 === $status && in_array( $state, array( 'sent', 'already' ), true ) ) {
+			$keep = $form;
+			unset( $keep['agree'] ); // Згоду з правилами щоразу дають заново.
+			update_option( self::FORM, $keep, false );
 			$result = get_option( self::RESULT );
 			$result = is_array( $result ) ? $result : array();
 			$result = array_merge(
@@ -424,12 +428,17 @@ class Polygon_UA_Link {
 	 */
 	private static function form() {
 		$user   = wp_get_current_user();
+		$saved  = get_option( self::FORM );
+		$saved  = is_array( $saved ) ? $saved : array();
+		$was    = static function ( $field, $otherwise ) use ( $saved ) {
+			return isset( $saved[ $field ] ) && is_string( $saved[ $field ] ) && '' !== $saved[ $field ] ? $saved[ $field ] : $otherwise;
+		};
 		$fields = array(
-			'outlet'    => array( __( 'Назва видання', 'polygon-ua' ), get_bloginfo( 'name' ), 200, 'text', '' ),
-			'publisher' => array( __( 'Видавець', 'polygon-ua' ), '', 300, 'text', __( 'Назва компанії та ЄДРПОУ або ім’я та прізвище, якщо видавець — приватна особа.', 'polygon-ua' ) ),
-			'contact'   => array( __( 'Контактна особа', 'polygon-ua' ), $user->display_name, 100, 'text', '' ),
-			'email'     => array( __( 'Пошта для відповіді', 'polygon-ua' ), $user->user_email, 200, 'email', '' ),
-			'phone'     => array( __( 'Телефон (необов’язково)', 'polygon-ua' ), '', 50, 'tel', '' ),
+			'outlet'    => array( __( 'Назва видання', 'polygon-ua' ), $was( 'outlet', get_bloginfo( 'name' ) ), 200, 'text', '' ),
+			'publisher' => array( __( 'Видавець', 'polygon-ua' ), $was( 'publisher', '' ), 300, 'text', __( 'Назва компанії та ЄДРПОУ або ім’я та прізвище, якщо видавець — приватна особа.', 'polygon-ua' ) ),
+			'contact'   => array( __( 'Контактна особа', 'polygon-ua' ), $was( 'contact', $user->display_name ), 100, 'text', '' ),
+			'email'     => array( __( 'Пошта для відповіді', 'polygon-ua' ), $was( 'email', $user->user_email ), 200, 'email', '' ),
+			'phone'     => array( __( 'Телефон (необов’язково)', 'polygon-ua' ), $was( 'phone', '' ), 50, 'tel', '' ),
 		);
 		echo '<p><button type="button" class="button button-primary" id="polygon-ua-apply-open">' . esc_html__( 'Подати заявку', 'polygon-ua' ) . '</button></p>';
 		echo '<div id="polygon-ua-apply" hidden>';

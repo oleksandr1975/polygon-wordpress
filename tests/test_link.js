@@ -20,7 +20,7 @@ async function run(browser, site) {
 	page.on('pageerror', (e) => errors.push(String(e)));
 	page.on('request', (r) => { if (/polygon\.(ua|test)/.test(new URL(r.url()).host)) { outside.push(r.url()); } });
 	sh(site, ': > /tmp/wp-debug.log 2>/dev/null || true');
-	php(site, 'delete_option("polygon_ua_link");');
+	php(site, 'delete_option("polygon_ua_link");delete_option("polygon_ua_form");');
 	fs.rmSync(DIR + '/last.json', { force: true });
 
 	await page.goto(base + '/wp-login.php');
@@ -171,6 +171,11 @@ async function run(browser, site) {
 	ok(site, 'заявка: відмова з причиною', t.includes('Заявку розглянули сьогодні о 20:10. Поки не підключаємо') && t.includes('Причина: На сайті немає сторінки з контактами редакції.') && t.includes('подайте заявку ще раз') && await box.locator('#polygon-ua-apply-open').count() === 1, t);
 	await page.reload();
 	ok(site, 'заявка: відмова після оновлення', (await box.innerText()).includes('Причина: На сайті немає сторінки з контактами'));
+	// Після відмови форму не набирають заново: поля ті самі, що в минулій заявці, а позначку правил ставлять знову.
+	await page.click('#polygon-ua-apply-open');
+	ok(site, 'повторна заявка: поля підставлені', await box.locator('[data-field="publisher"]').inputValue() === 'ФОП' && await box.locator('[data-field="email"]').inputValue() === 'red@example.com'
+		&& await box.locator('[data-field="phone"]').inputValue() === '+380 44 000 00 00' && !(await box.locator('[data-field="agree"]').isChecked()), await box.locator('[data-field="publisher"]').inputValue());
+	ok(site, 'повторна заявка: поля лише на сайті', !php(site, 'echo wp_json_encode(get_option("polygon_ua_form"));').includes('agree') && php(site, 'global $wpdb; echo $wpdb->get_var("select autoload from $wpdb->options where option_name=\'polygon_ua_form\'");') !== 'yes');
 	t = await check('app_refused_no');
 	ok(site, 'заявка: відмова, а стрічка не підходить', t.includes('Заявку розглянули. Поки не підключаємо') && !t.includes('Причина:') && await box.locator('#polygon-ua-apply-open').count() === 0, t);
 	for (const mode of ['app_evil', 'app_evil_stage']) {
