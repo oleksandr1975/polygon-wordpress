@@ -1,9 +1,9 @@
 <?php
 /**
  * Plugin Name:       RSS for POLYGON.UA
- * Plugin URI:        https://polygon.ua
+ * Plugin URI:        https://github.com/oleksandr1975/polygon-wordpress
  * Description:       Створює на сайті стрічку новин для агрегатора POLYGON. Працює одразу після активації. Рубрики та аватарка: «Налаштування → POLYGON.UA».
- * Version:           0.5.1
+ * Version:           0.5.2
  * Requires at least: 5.0
  * Requires PHP:      7.4
  * Author:            POLYGON
@@ -22,7 +22,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'POLYGON_UA_VERSION', '0.5.1' );
+define( 'POLYGON_UA_VERSION', '0.5.2' );
 define( 'POLYGON_UA_FILE', __FILE__ );
 
 /**
