@@ -3,7 +3,7 @@
  * Plugin Name:       POLYGON.UA — стрічка новин для видань
  * Plugin URI:        https://polygon.ua
  * Description:       Створює на сайті стрічку новин для агрегатора POLYGON. Працює одразу після активації. Рубрики та аватарка: «Налаштування → POLYGON.UA».
- * Version:           0.3.1
+ * Version:           0.4.0
  * Requires at least: 5.0
  * Requires PHP:      7.4
  * Author:            POLYGON
@@ -22,7 +22,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'POLYGON_UA_VERSION', '0.3.1' );
+define( 'POLYGON_UA_VERSION', '0.4.0' );
 define( 'POLYGON_UA_FILE', __FILE__ );
 
 /**

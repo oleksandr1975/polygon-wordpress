@@ -243,9 +243,20 @@ class Polygon_UA_Link {
 		$out['polled']     = isset( $data['polled_at'] ) && is_string( $data['polled_at'] ) ? (int) strtotime( $data['polled_at'] ) : 0;
 		$out['feed_error'] = ! empty( $data['feed_error'] );
 		$out['applied']    = isset( $data['applied'] ) && true === $data['applied'];
-		$out['our_feed']   = isset( $data['our_feed'] ) && is_string( $data['our_feed'] ) ? esc_url_raw( $data['our_feed'], array( 'http', 'https' ) ) : '';
-		$out['verdict']    = isset( $data['verdict'] ) && in_array( $data['verdict'], array( 'ok', 'fix', 'no' ), true ) ? $data['verdict'] : '';
-		$out['points']     = array();
+		// Що редакція POLYGON вирішила щодо останньої заявки з цього сайту.
+		$out['application'] = array();
+		$app                = isset( $data['application'] ) && is_array( $data['application'] ) ? $data['application'] : array();
+		if ( isset( $app['stage'] ) && in_array( $app['stage'], array( 'new', 'review', 'joined', 'refused' ), true ) ) {
+			$out['application'] = array(
+				'stage'  => $app['stage'],
+				'sent'   => isset( $app['sent_at'] ) && is_string( $app['sent_at'] ) ? (int) strtotime( $app['sent_at'] ) : 0,
+				'staged' => isset( $app['stage_at'] ) && is_string( $app['stage_at'] ) ? (int) strtotime( $app['stage_at'] ) : 0,
+				'reason' => 'refused' === $app['stage'] ? self::text( $app['reason'] ?? '', 400 ) : '',
+			);
+		}
+		$out['our_feed'] = isset( $data['our_feed'] ) && is_string( $data['our_feed'] ) ? esc_url_raw( $data['our_feed'], array( 'http', 'https' ) ) : '';
+		$out['verdict']  = isset( $data['verdict'] ) && in_array( $data['verdict'], array( 'ok', 'fix', 'no' ), true ) ? $data['verdict'] : '';
+		$out['points']   = array();
 		foreach ( array_slice( isset( $data['points'] ) && is_array( $data['points'] ) ? $data['points'] : array(), 0, 12 ) as $point ) {
 			if ( is_array( $point ) && isset( $point['state'] ) && in_array( $point['state'], array( 'tip', 'warn', 'bad' ), true ) ) {
 				$out['points'][] = array(
@@ -352,7 +363,23 @@ class Polygon_UA_Link {
 				break;
 			case 'unknown':
 				$fits_us = 'no' !== ( $r['verdict'] ?? '' );
-				if ( ! empty( $r['applied'] ) ) {
+				$app     = isset( $r['application'] ) && is_array( $r['application'] ) ? $r['application'] : array();
+				$stage   = $app['stage'] ?? '';
+				$sent    = empty( $app['sent'] ) ? '' : Polygon_UA_Settings::when( (int) $app['sent'] );
+				$refused = 'refused' === $stage;
+				if ( $refused ) {
+					$why = '' === ( $app['reason'] ?? '' ) ? '' : esc_html__( 'Причина:', 'polygon-ua' ) . ' ' . esc_html( $app['reason'] ) . '<br />';
+					/* translators: %s: коли, наприклад «вчора о 12:43». */
+					$title = empty( $app['staged'] ) ? __( 'Заявку розглянули. Поки не підключаємо', 'polygon-ua' ) : sprintf( __( 'Заявку розглянули %s. Поки не підключаємо', 'polygon-ua' ), Polygon_UA_Settings::when( (int) $app['staged'] ) );
+					self::line( 'warn', $title, $why . ( $fits_us ? esc_html__( 'Коли виправите, подайте заявку ще раз.', 'polygon-ua' ) : esc_html__( 'Коли виправите це і зауваги до стрічки нижче, перевірте ще раз, і тут з’явиться кнопка заявки.', 'polygon-ua' ) ) );
+					$form = $fits_us;
+				} elseif ( 'review' === $stage ) {
+					/* translators: %s: коли, наприклад «вчора о 12:43». */
+					self::line( 'ok', __( 'Заявку розглядає редакція POLYGON', 'polygon-ua' ), ( '' === $sent ? '' : esc_html( sprintf( __( 'Ви подали її %s.', 'polygon-ua' ), $sent ) ) . ' ' ) . esc_html__( 'Рішення з’явиться тут. Писати нам окремо не потрібно.', 'polygon-ua' ) );
+				} elseif ( 'new' === $stage ) {
+					/* translators: %s: коли, наприклад «вчора о 12:43». */
+					self::line( 'ok', __( 'Заявку подано, вона чекає розгляду', 'polygon-ua' ), ( '' === $sent ? '' : esc_html( sprintf( __( 'Ви подали її %s.', 'polygon-ua' ), $sent ) ) . ' ' ) . esc_html__( 'Рішення редакції POLYGON з’явиться тут. Писати нам окремо не потрібно.', 'polygon-ua' ) );
+				} elseif ( ! empty( $r['applied'] ) ) {
 					self::line( 'ok', __( 'Заявку на підключення надіслано', 'polygon-ua' ), esc_html__( 'Редакція POLYGON розгляне її і відповість на пошту, яку ви вказали. Коли видання підключать, тут з’явиться «POLYGON бачить стрічку».', 'polygon-ua' ) );
 				} elseif ( $fits_us ) {
 					self::line( 'ok', __( 'Стрічка відкривається, але видання ще немає в POLYGON', 'polygon-ua' ), $fit . ' ' . esc_html__( 'Подайте заявку: це коротка форма. Чи показувати видання, вирішує редакція POLYGON.', 'polygon-ua' ) );
