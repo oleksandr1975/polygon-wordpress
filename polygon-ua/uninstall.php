@@ -8,3 +8,6 @@
 defined( 'WP_UNINSTALL_PLUGIN' ) || exit;
 
 delete_transient( 'polygon_ua_feed' );
+delete_option( 'polygon_ua_settings' );
+delete_option( 'polygon_ua_plain' );
+delete_post_meta_by_key( '_polygon_ua_skip' );

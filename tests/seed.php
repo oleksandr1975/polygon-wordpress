@@ -55,6 +55,7 @@ file_put_contents( WP_CONTENT_DIR . '/mu-plugins/chuzhi.php', '<?php
 add_shortcode("echo_it", function(){ echo "НАДРУКОВАНО"; return ""; });
 add_shortcode("boom", function(){ throw new Error("чужий плагін зламався"); });
 add_filter("the_content", function($c){ return $c . "<p>ПОДІЛИТИСЯ У FACEBOOK</p>"; });
-add_action("after_setup_theme", function(){ echo "\n\n"; });
+add_action("after_setup_theme", function(){ if ( ! is_admin() && false === strpos( $_SERVER["REQUEST_URI"], "wp-login" ) ) { echo "\n\n"; } }); // Порожні рядки від «теми». В адмінці їх немає, інакше туди не ввійти.
+add_filter("use_block_editor_for_post", function($v){ return isset($_GET["staryi"]) ? false : $v; });
 ' );
 echo get_bloginfo( 'version' ), ' PHP ', PHP_VERSION, " готово\n";
