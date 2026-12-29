@@ -48,8 +48,8 @@ class Polygon_UA_Post {
 	public static function box( $post ) {
 		wp_nonce_field( 'polygon_ua_post_' . $post->ID, self::NONCE );
 		echo '<p><label><input type="checkbox" name="polygon_ua_skip" value="1" ' . checked( self::skipped( $post->ID ), true, false ) . ' /> '
-			. esc_html__( 'Не передавати в POLYGON', 'polygon-ua' ) . '</label></p>';
-		echo '<p class="description">' . esc_html__( 'Статті не буде у стрічці для POLYGON. Якщо POLYGON її вже забрав, напишіть у підтримку для партнерів, і її приберуть.', 'polygon-ua' ) . '</p>';
+			. esc_html__( 'Не передавати в POLYGON', 'rss-for-polygon-ua' ) . '</label></p>';
+		echo '<p class="description">' . esc_html__( 'Статті не буде у стрічці для POLYGON. Якщо POLYGON її вже забрав, напишіть у підтримку для партнерів, і її приберуть.', 'rss-for-polygon-ua' ) . '</p>';
 	}
 
 	/**

@@ -12,7 +12,7 @@ update_option( 'timezone_string', 'Europe/Kyiv' );
 if ( 'Europe/Kyiv' !== get_option( 'timezone_string' ) ) { update_option( 'timezone_string', 'Europe/Kiev' ); }
 update_option( 'permalink_structure', '/%postname%/' );
 update_option( 'rss_use_excerpt', 1 ); // «Віддавати лише анонс»: наша стрічка має давати повний текст.
-update_option( 'active_plugins', array( 'polygon-ua/polygon-ua.php' ) );
+update_option( 'active_plugins', array( 'rss-for-polygon-ua/rss-for-polygon-ua.php' ) );
 kses_remove_filters(); // Як у адміністратора: інакше WordPress сам вичистить небезпечний код до збереження.
 wp_delete_post( 1, true );
 $cat = array();

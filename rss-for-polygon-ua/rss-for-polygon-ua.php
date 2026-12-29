@@ -1,16 +1,16 @@
 <?php
 /**
- * Plugin Name:       POLYGON.UA
+ * Plugin Name:       RSS for POLYGON.UA
  * Plugin URI:        https://polygon.ua
  * Description:       Створює на сайті стрічку новин для агрегатора POLYGON. Працює одразу після активації. Рубрики та аватарка: «Налаштування → POLYGON.UA».
- * Version:           0.5.0
+ * Version:           0.5.1
  * Requires at least: 5.0
  * Requires PHP:      7.4
  * Author:            POLYGON
  * Author URI:        https://polygon.ua
  * License:           GPL-2.0-or-later
  * License URI:       https://www.gnu.org/licenses/gpl-2.0.html
- * Text Domain:       polygon-ua
+ * Text Domain:       rss-for-polygon-ua
  *
  * Цей файл навмисно написаний так, щоб його міг прочитати і дуже старий PHP:
  * тоді плагін не ламає сайт, а пояснює, чому не увімкнувся.
@@ -22,7 +22,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'POLYGON_UA_VERSION', '0.5.0' );
+define( 'POLYGON_UA_VERSION', '0.5.1' );
 define( 'POLYGON_UA_FILE', __FILE__ );
 
 /**
@@ -33,14 +33,14 @@ define( 'POLYGON_UA_FILE', __FILE__ );
 function polygon_ua_problem() {
 	if ( version_compare( PHP_VERSION, '7.4', '<' ) ) {
 		/* translators: %s: версія PHP на сайті. */
-		return sprintf( __( 'Потрібен PHP 7.4 або новіший, а на сайті %s. Зверніться до того, хто обслуговує сайт.', 'polygon-ua' ), PHP_VERSION );
+		return sprintf( __( 'Потрібен PHP 7.4 або новіший, а на сайті %s. Зверніться до того, хто обслуговує сайт.', 'rss-for-polygon-ua' ), PHP_VERSION );
 	}
 	if ( version_compare( get_bloginfo( 'version' ), '5.0', '<' ) ) {
 		/* translators: %s: версія WordPress на сайті. */
-		return sprintf( __( 'Потрібен WordPress 5.0 або новіший, а на сайті %s.', 'polygon-ua' ), get_bloginfo( 'version' ) );
+		return sprintf( __( 'Потрібен WordPress 5.0 або новіший, а на сайті %s.', 'rss-for-polygon-ua' ), get_bloginfo( 'version' ) );
 	}
 	if ( ! class_exists( 'DOMDocument' ) || ! function_exists( 'mb_strlen' ) ) {
-		return __( 'На сервері вимкнені розширення PHP «dom» або «mbstring». Попросіть хостинг їх увімкнути.', 'polygon-ua' );
+		return __( 'На сервері вимкнені розширення PHP «dom» або «mbstring». Попросіть хостинг їх увімкнути.', 'rss-for-polygon-ua' );
 	}
 	return '';
 }

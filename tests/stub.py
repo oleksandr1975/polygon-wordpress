@@ -2,29 +2,38 @@
 
 Запуск: python3 tests/stub.py  (порт 8199). Що відповідати, каже файл /tmp/polygon_stub/mode; останній запит плагіна лежить у /tmp/polygon_stub/last.json.
 """
+import datetime
 import json
 import pathlib
 import urllib.error
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from zoneinfo import ZoneInfo
 
 DIR = pathlib.Path("/tmp/polygon_stub")
+
+
+def today(hour, minute):
+    """Час сьогодні за Києвом: екран пише «сьогодні о …», тому сталу дату тут ставити не можна."""
+    return datetime.datetime.now(ZoneInfo("Europe/Kyiv")).replace(hour=hour, minute=minute, second=0, microsecond=0).isoformat()
+
+
 EVIL = '<img src=x onerror="window.hacked=1"><script>window.hacked=1</script>'
 POINT = {"code": "photo", "state": "warn", "title": "Фото є не в усіх статтях", "text": "Фото знайшли у 7 з 10 статей. Сюжет без фото помітно програє сусіднім."}
 ANSWERS = {
-    "collecting": {"state": "collecting", "polled_at": "2026-12-29T10:43:00+00:00", "feed_error": False, "verdict": "fix", "articles": 10, "points": [POINT],
+    "collecting": {"state": "collecting", "polled_at": today(12, 43), "feed_error": False, "verdict": "fix", "articles": 10, "points": [POINT],
                    "no_photo": [{"title": "Стаття без фото", "url": "SITE/2026/12/bez-foto/"}, {"title": "", "url": "SITE/?p=5"}]},
     "collecting_new": {"state": "collecting", "polled_at": None, "feed_error": True, "verdict": "ok", "points": [], "no_photo": []},
     "other_feed": {"state": "other_feed", "our_feed": "SITE/feed/", "verdict": "ok", "points": [], "no_photo": []},
     "paused": {"state": "paused", "verdict": "ok", "points": [], "no_photo": []},
     "unknown": {"state": "unknown", "verdict": "ok", "points": [], "no_photo": []},
-    "app_new": {"state": "unknown", "verdict": "ok", "applied": True, "application": {"stage": "new", "sent_at": "2026-12-29T17:30:00+00:00", "stage_at": "2026-12-29T17:30:00+00:00", "reason": None}},
-    "app_review": {"state": "unknown", "verdict": "ok", "applied": True, "application": {"stage": "review", "sent_at": "2026-12-29T17:30:00+00:00", "stage_at": "2026-12-29T18:00:00+00:00", "reason": None}},
-    "app_refused": {"state": "unknown", "verdict": "ok", "applied": False, "application": {"stage": "refused", "sent_at": "2026-12-29T17:30:00+00:00", "stage_at": "2026-12-29T18:10:00+00:00", "reason": "На сайті немає сторінки з контактами редакції."}},
-    "app_refused_no": {"state": "unknown", "verdict": "no", "applied": False, "points": [{"code": "text", "state": "bad", "title": "Повного тексту немає", "text": "x"}], "application": {"stage": "refused", "sent_at": "2026-12-29T17:30:00+00:00", "stage_at": None, "reason": None}},
+    "app_new": {"state": "unknown", "verdict": "ok", "applied": True, "application": {"stage": "new", "sent_at": today(19, 30), "stage_at": today(19, 30), "reason": None}},
+    "app_review": {"state": "unknown", "verdict": "ok", "applied": True, "application": {"stage": "review", "sent_at": today(19, 30), "stage_at": today(20, 0), "reason": None}},
+    "app_refused": {"state": "unknown", "verdict": "ok", "applied": False, "application": {"stage": "refused", "sent_at": today(19, 30), "stage_at": today(20, 10), "reason": "На сайті немає сторінки з контактами редакції."}},
+    "app_refused_no": {"state": "unknown", "verdict": "no", "applied": False, "points": [{"code": "text", "state": "bad", "title": "Повного тексту немає", "text": "x"}], "application": {"stage": "refused", "sent_at": today(19, 30), "stage_at": None, "reason": None}},
     "app_evil": {"state": "unknown", "verdict": "ok", "applied": False, "application": {"stage": "refused", "sent_at": EVIL, "stage_at": EVIL, "reason": EVIL}},
     "app_evil_stage": {"state": "unknown", "verdict": "ok", "applied": False, "application": {"stage": EVIL, "reason": EVIL}},
-    "app_review_reason": {"state": "unknown", "verdict": "ok", "applied": True, "application": {"stage": "review", "sent_at": "2026-12-29T17:30:00+00:00", "reason": "ТАЄМНА НОТАТКА"}},
+    "app_review_reason": {"state": "unknown", "verdict": "ok", "applied": True, "application": {"stage": "review", "sent_at": today(19, 30), "reason": "ТАЄМНА НОТАТКА"}},
     "unknown_applied": {"state": "unknown", "verdict": "ok", "applied": True, "points": [], "no_photo": []},
     "unknown_no": {"state": "unknown", "verdict": "no", "points": [{"code": "text", "state": "bad", "title": "У стрічці немає повного тексту", "text": "Повний текст знайшли у 0 з 10 статей."}], "no_photo": []},
     "unreachable": {"state": "unreachable", "reason": "Сайт не пускає нашу програму: відповів кодом 403. Дозвольте в захисті сайту робота PolygonBot."},
