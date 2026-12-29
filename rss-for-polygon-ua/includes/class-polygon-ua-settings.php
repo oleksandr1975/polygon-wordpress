@@ -119,7 +119,7 @@ class Polygon_UA_Settings {
 	 * @return string[]
 	 */
 	public static function plugin_link( $links ) {
-		array_unshift( $links, '<a href="' . esc_url( admin_url( 'options-general.php?page=' . self::PAGE ) ) . '">' . esc_html__( 'Налаштування', 'polygon-ua' ) . '</a>' );
+		array_unshift( $links, '<a href="' . esc_url( admin_url( 'options-general.php?page=' . self::PAGE ) ) . '">' . esc_html__( 'Налаштування', 'rss-for-polygon-ua' ) . '</a>' );
 		return $links;
 	}
 
@@ -145,15 +145,15 @@ class Polygon_UA_Settings {
 				'ajax'     => admin_url( 'admin-ajax.php' ),
 				'nonce'    => wp_create_nonce( 'polygon_ua_address' ),
 				'check'    => wp_create_nonce( 'polygon_ua_check' ),
-				'checking' => __( 'Перевіряю… Це може тривати до хвилини.', 'polygon-ua' ),
-				'failed'   => __( 'Перевірка не завершилася. Оновіть сторінку і спробуйте ще раз.', 'polygon-ua' ),
+				'checking' => __( 'Перевіряю… Це може тривати до хвилини.', 'rss-for-polygon-ua' ),
+				'failed'   => __( 'Перевірка не завершилася. Оновіть сторінку і спробуйте ще раз.', 'rss-for-polygon-ua' ),
 				'icon'     => (string) get_site_icon_url( 512 ),
-				'copied'   => __( 'Скопійовано', 'polygon-ua' ),
-				'choose'   => __( 'Аватарка видання', 'polygon-ua' ),
-				'use'      => __( 'Обрати', 'polygon-ua' ),
-				'unsaved'  => __( 'Щоб аватарка змінилася, натисніть «Зберегти зміни».', 'polygon-ua' ),
-				'broken'   => __( 'Стрічка не відкривається', 'polygon-ua' ),
-				'brokenAt' => __( 'Сайт не віддає стрічку за цією адресою. Напишіть нам у підтримку для партнерів, допоможемо.', 'polygon-ua' ),
+				'copied'   => __( 'Скопійовано', 'rss-for-polygon-ua' ),
+				'choose'   => __( 'Аватарка видання', 'rss-for-polygon-ua' ),
+				'use'      => __( 'Обрати', 'rss-for-polygon-ua' ),
+				'unsaved'  => __( 'Щоб аватарка змінилася, натисніть «Зберегти зміни».', 'rss-for-polygon-ua' ),
+				'broken'   => __( 'Стрічка не відкривається', 'rss-for-polygon-ua' ),
+				'brokenAt' => __( 'Сайт не віддає стрічку за цією адресою. Напишіть нам у підтримку для партнерів, допоможемо.', 'rss-for-polygon-ua' ),
 			)
 		);
 	}
@@ -197,7 +197,7 @@ class Polygon_UA_Settings {
 		$day = get_date_from_gmt( $gmt, 'Y-m-d' );
 		if ( current_time( 'Y-m-d' ) === $day ) {
 			/* translators: %s: час, наприклад 12:41. */
-			return sprintf( __( 'сьогодні о %s', 'polygon-ua' ), get_date_from_gmt( $gmt, 'H:i' ) );
+			return sprintf( __( 'сьогодні о %s', 'rss-for-polygon-ua' ), get_date_from_gmt( $gmt, 'H:i' ) );
 		}
 		return get_date_from_gmt( $gmt, 'd.m.Y' );
 	}
@@ -219,42 +219,42 @@ class Polygon_UA_Settings {
 		$square  = empty( $meta['width'] ) || empty( $meta['height'] ) || abs( $meta['width'] - $meta['height'] ) <= 0.05 * max( $meta['width'], $meta['height'] );
 		?>
 		<div class="wrap polygon-ua">
-			<h1><svg xmlns="http://www.w3.org/2000/svg" viewBox="-49 -49 98 98" aria-hidden="true"><path fill="#ff730a" d="M4-45.4Q4-46.7 5.3-46.5C17-45.5 25-37.4 31.2-31.2C37.4-25 45.5-17 46.5-5.3Q46.7-4 45.4-4H28C15-4 4-15 4-28Z"/><path d="M-4 -45.4Q-4 -46.7 -5.3 -46.5C-17 -45.5 -25 -37.4 -31.2 -31.2C-37.4 -25 -45.5 -17 -46.5 -5.3Q-46.7 -4 -45.4 -4H-28C-15 -4 -4 -15 -4 -28ZM-4 45.4Q-4 46.7 -5.3 46.5C-17 45.5 -25 37.4 -31.2 31.2C-37.4 25 -45.5 17 -46.5 5.3Q-46.7 4 -45.4 4H-28C-15 4 -4 15 -4 28ZM4 45.4Q4 46.7 5.3 46.5C17 45.5 25 37.4 31.2 31.2C37.4 25 45.5 17 46.5 5.3Q46.7 4 45.4 4H28C15 4 4 15 4 28Z"/></svg> <?php esc_html_e( 'POLYGON.UA — стрічка новин', 'polygon-ua' ); ?></h1>
-			<p><?php esc_html_e( 'Плагін передає ваші новини до агрегатора POLYGON. Читати статтю людина переходить на ваш сайт.', 'polygon-ua' ); ?></p>
+			<h1><svg xmlns="http://www.w3.org/2000/svg" viewBox="-49 -49 98 98" aria-hidden="true"><path fill="#ff730a" d="M4-45.4Q4-46.7 5.3-46.5C17-45.5 25-37.4 31.2-31.2C37.4-25 45.5-17 46.5-5.3Q46.7-4 45.4-4H28C15-4 4-15 4-28Z"/><path d="M-4 -45.4Q-4 -46.7 -5.3 -46.5C-17 -45.5 -25 -37.4 -31.2 -31.2C-37.4 -25 -45.5 -17 -46.5 -5.3Q-46.7 -4 -45.4 -4H-28C-15 -4 -4 -15 -4 -28ZM-4 45.4Q-4 46.7 -5.3 46.5C-17 45.5 -25 37.4 -31.2 31.2C-37.4 25 -45.5 17 -46.5 5.3Q-46.7 4 -45.4 4H-28C-15 4 -4 15 -4 28ZM4 45.4Q4 46.7 5.3 46.5C17 45.5 25 37.4 31.2 31.2C37.4 25 45.5 17 46.5 5.3Q46.7 4 45.4 4H28C15 4 4 15 4 28Z"/></svg> <?php esc_html_e( 'POLYGON.UA — стрічка новин', 'rss-for-polygon-ua' ); ?></h1>
+			<p><?php esc_html_e( 'Плагін передає ваші новини до агрегатора POLYGON. Читати статтю людина переходить на ваш сайт.', 'rss-for-polygon-ua' ); ?></p>
 			<?php settings_errors(); ?>
 
 			<div class="polygon-ua-card">
-				<h2><?php esc_html_e( 'Ваша стрічка', 'polygon-ua' ); ?></h2>
+				<h2><?php esc_html_e( 'Ваша стрічка', 'rss-for-polygon-ua' ); ?></h2>
 				<div class="polygon-ua-state" id="polygon-ua-state">
 					<?php if ( $summary['count'] ) : ?>
 						<span class="dashicons dashicons-yes-alt polygon-ua-ok"></span>
-						<div><strong><?php esc_html_e( 'Стрічка працює', 'polygon-ua' ); ?></strong><br />
+						<div><strong><?php esc_html_e( 'Стрічка працює', 'rss-for-polygon-ua' ); ?></strong><br />
 						<?php
 						if ( 1 === $summary['count'] ) {
 							/* translators: %s: коли вийшла стаття. */
-							echo esc_html( sprintf( __( 'У ній 1 стаття. Вона вийшла %s.', 'polygon-ua' ), self::when( $summary['newest'] ) ) );
+							echo esc_html( sprintf( __( 'У ній 1 стаття. Вона вийшла %s.', 'rss-for-polygon-ua' ), self::when( $summary['newest'] ) ) );
 						} else {
 							/* translators: 1: число, 2: «останні статті» в потрібній формі, 3: коли вийшла найновіша. */
-							echo esc_html( sprintf( __( 'У ній %1$d %2$s. Найновіша вийшла %3$s.', 'polygon-ua' ), $summary['count'], self::plural( $summary['count'], array( 'остання стаття', 'останні статті', 'останніх статей' ) ), self::when( $summary['newest'] ) ) );
+							echo esc_html( sprintf( __( 'У ній %1$d %2$s. Найновіша вийшла %3$s.', 'rss-for-polygon-ua' ), $summary['count'], self::plural( $summary['count'], array( 'остання стаття', 'останні статті', 'останніх статей' ) ), self::when( $summary['newest'] ) ) );
 						}
 						?>
 						</div>
 					<?php else : ?>
 						<span class="dashicons dashicons-warning polygon-ua-warn"></span>
-						<div><strong><?php esc_html_e( 'У стрічці ще немає статей', 'polygon-ua' ); ?></strong><br />
-						<?php esc_html_e( 'Опублікуйте статтю або перевірте нижче, чи не знято позначки з усіх рубрик.', 'polygon-ua' ); ?></div>
+						<div><strong><?php esc_html_e( 'У стрічці ще немає статей', 'rss-for-polygon-ua' ); ?></strong><br />
+						<?php esc_html_e( 'Опублікуйте статтю або перевірте нижче, чи не знято позначки з усіх рубрик.', 'rss-for-polygon-ua' ); ?></div>
 					<?php endif; ?>
 				</div>
 				<div class="polygon-ua-url">
 					<input type="text" readonly class="code" id="polygon-ua-address" value="<?php echo esc_attr( $address ); ?>" onfocus="this.select()" />
-					<button type="button" class="button" id="polygon-ua-copy"><?php esc_html_e( 'Копіювати', 'polygon-ua' ); ?></button>
-					<a class="button" id="polygon-ua-open" href="<?php echo esc_url( $address ); ?>" target="_blank" rel="noopener"><?php esc_html_e( 'Відкрити', 'polygon-ua' ); ?></a>
+					<button type="button" class="button" id="polygon-ua-copy"><?php esc_html_e( 'Копіювати', 'rss-for-polygon-ua' ); ?></button>
+					<a class="button" id="polygon-ua-open" href="<?php echo esc_url( $address ); ?>" target="_blank" rel="noopener"><?php esc_html_e( 'Відкрити', 'rss-for-polygon-ua' ); ?></a>
 				</div>
-				<p class="description"><?php esc_html_e( 'Нові статті та виправлення потрапляють сюди самі.', 'polygon-ua' ); ?></p>
+				<p class="description"><?php esc_html_e( 'Нові статті та виправлення потрапляють сюди самі.', 'rss-for-polygon-ua' ); ?></p>
 			</div>
 
 			<div class="polygon-ua-card">
-				<h2><?php esc_html_e( 'Зв’язок із POLYGON', 'polygon-ua' ); ?></h2>
+				<h2><?php esc_html_e( 'Зв’язок із POLYGON', 'rss-for-polygon-ua' ); ?></h2>
 				<div id="polygon-ua-link"><?php Polygon_UA_Link::card(); ?></div>
 			</div>
 
@@ -262,22 +262,22 @@ class Polygon_UA_Settings {
 				<?php settings_fields( 'polygon_ua' ); ?>
 
 				<div class="polygon-ua-card">
-					<h2><?php esc_html_e( 'Аватарка видання', 'polygon-ua' ); ?></h2>
-					<p><?php esc_html_e( 'Так її побачать читачі POLYGON.', 'polygon-ua' ); ?></p>
+					<h2><?php esc_html_e( 'Аватарка видання', 'rss-for-polygon-ua' ); ?></h2>
+					<p><?php esc_html_e( 'Так її побачать читачі POLYGON.', 'rss-for-polygon-ua' ); ?></p>
 					<div class="polygon-ua-avatar">
 						<span class="polygon-ua-big" id="polygon-ua-big"><?php echo $avatar ? '<img src="' . esc_url( $avatar ) . '" alt="" />' : esc_html( mb_strtoupper( mb_substr( $name, 0, 1 ) ) ); ?></span>
 						<div>
 							<input type="hidden" name="<?php echo esc_attr( self::OPTION ); ?>[avatar]" id="polygon-ua-avatar" value="<?php echo esc_attr( (string) $options['avatar'] ); ?>" />
-							<button type="button" class="button" id="polygon-ua-choose"><?php esc_html_e( 'Обрати зображення', 'polygon-ua' ); ?></button>
-							<button type="button" class="button-link polygon-ua-remove" id="polygon-ua-remove" <?php echo $options['avatar'] ? '' : 'hidden'; ?>><?php esc_html_e( 'Прибрати', 'polygon-ua' ); ?></button>
+							<button type="button" class="button" id="polygon-ua-choose"><?php esc_html_e( 'Обрати зображення', 'rss-for-polygon-ua' ); ?></button>
+							<button type="button" class="button-link polygon-ua-remove" id="polygon-ua-remove" <?php echo $options['avatar'] ? '' : 'hidden'; ?>><?php esc_html_e( 'Прибрати', 'rss-for-polygon-ua' ); ?></button>
 							<p class="description" id="polygon-ua-avatar-note">
 							<?php
 							if ( $options['avatar'] ) {
-								echo esc_html( $square ? __( 'Підійде квадратна картинка, краще від 512 × 512. Кути ми трохи заокруглимо.', 'polygon-ua' ) : __( 'Ця картинка не квадратна, тому краї обріжуться. Краще взяти квадратну, від 512 × 512.', 'polygon-ua' ) );
+								echo esc_html( $square ? __( 'Підійде квадратна картинка, краще від 512 × 512. Кути ми трохи заокруглимо.', 'rss-for-polygon-ua' ) : __( 'Ця картинка не квадратна, тому краї обріжуться. Краще взяти квадратну, від 512 × 512.', 'rss-for-polygon-ua' ) );
 							} elseif ( $avatar ) {
-								esc_html_e( 'Зараз це іконка вашого сайту. Підійде квадратна картинка, краще від 512 × 512. Кути ми трохи заокруглимо.', 'polygon-ua' );
+								esc_html_e( 'Зараз це іконка вашого сайту. Підійде квадратна картинка, краще від 512 × 512. Кути ми трохи заокруглимо.', 'rss-for-polygon-ua' );
 							} else {
-								esc_html_e( 'Аватарки ще немає. Підійде квадратна картинка, краще від 512 × 512. Кути ми трохи заокруглимо.', 'polygon-ua' );
+								esc_html_e( 'Аватарки ще немає. Підійде квадратна картинка, краще від 512 × 512. Кути ми трохи заокруглимо.', 'rss-for-polygon-ua' );
 							}
 							?>
 							</p>
@@ -287,19 +287,19 @@ class Polygon_UA_Settings {
 				</div>
 
 				<div class="polygon-ua-card">
-					<h2><?php esc_html_e( 'Які рубрики передавати', 'polygon-ua' ); ?></h2>
-					<p><?php esc_html_e( 'Зніміть позначку там, де не новини: реклама, гороскопи, привітання.', 'polygon-ua' ); ?></p>
+					<h2><?php esc_html_e( 'Які рубрики передавати', 'rss-for-polygon-ua' ); ?></h2>
+					<p><?php esc_html_e( 'Зніміть позначку там, де не новини: реклама, гороскопи, привітання.', 'rss-for-polygon-ua' ); ?></p>
 					<div class="polygon-ua-cats">
 						<?php foreach ( $cats as $cat ) : ?>
 							<label><input type="hidden" name="<?php echo esc_attr( self::OPTION ); ?>[shown][]" value="<?php echo esc_attr( (string) $cat->term_id ); ?>" /><input type="checkbox" name="<?php echo esc_attr( self::OPTION ); ?>[cats][]" value="<?php echo esc_attr( (string) $cat->term_id ); ?>" <?php checked( ! in_array( (int) $cat->term_id, $options['skip_cats'], true ) ); ?> /> <?php echo esc_html( $cat->name ); ?></label>
 						<?php endforeach; ?>
 					</div>
-					<p class="description"><?php esc_html_e( 'Нові рубрики передаються самі, поки ви не знімете позначку. Якщо стаття стоїть у кількох рубриках і хоч з однієї позначку знято, вона не передається.', 'polygon-ua' ); ?></p>
+					<p class="description"><?php esc_html_e( 'Нові рубрики передаються самі, поки ви не знімете позначку. Якщо стаття стоїть у кількох рубриках і хоч з однієї позначку знято, вона не передається.', 'rss-for-polygon-ua' ); ?></p>
 				</div>
 
-				<?php submit_button( __( 'Зберегти зміни', 'polygon-ua' ) ); ?>
+				<?php submit_button( __( 'Зберегти зміни', 'rss-for-polygon-ua' ) ); ?>
 			</form>
-			<p class="description"><?php esc_html_e( 'Чи показувати видання, вирішує редакція POLYGON. Питання:', 'polygon-ua' ); ?> <a href="<?php echo esc_url( self::HELP ); ?>" target="_blank" rel="noopener"><?php esc_html_e( 'Підтримка для партнерів', 'polygon-ua' ); ?></a></p>
+			<p class="description"><?php esc_html_e( 'Чи показувати видання, вирішує редакція POLYGON. Питання:', 'rss-for-polygon-ua' ); ?> <a href="<?php echo esc_url( self::HELP ); ?>" target="_blank" rel="noopener"><?php esc_html_e( 'Підтримка для партнерів', 'rss-for-polygon-ua' ); ?></a></p>
 		</div>
 		<?php
 	}

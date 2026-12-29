@@ -1,10 +1,10 @@
-=== POLYGON.UA ===
+=== RSS for POLYGON.UA ===
 Contributors: polygonua
 Tags: news, rss, feed, aggregator, ukraine
 Requires at least: 5.0
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.5.0
+Stable tag: 0.5.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -105,10 +105,10 @@ Write to us: [support for partners](https://polygon.ua/help/for-media/support).
 
 == Changelog ==
 
-= 0.5.0 =
+= 0.5.1 =
 * The first version prepared for the WordPress plugin directory.
 
 == Upgrade Notice ==
 
-= 0.5.0 =
+= 0.5.1 =
 The first public version.

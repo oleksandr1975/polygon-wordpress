@@ -27,7 +27,7 @@ async function run(browser, site) {
 	// Екран налаштувань.
 	await page.goto(settings);
 	const text = await page.innerText('.polygon-ua');
-	ok(site, 'стрічка працює', text.includes('Стрічка працює') && text.includes('У ній 8 останніх статей. Найновіша вийшла сьогодні о'), text.slice(0, 300));
+	ok(site, 'стрічка працює', text.includes('Стрічка працює') && /У ній 8 останніх статей\. Найновіша вийшла (сьогодні о \d|\d\d\.\d\d\.\d{4})/.test(text), text.slice(0, 300));
 	ok(site, 'адреса', await page.inputValue('#polygon-ua-address') === base + '/polygon.xml');
 	ok(site, 'рубрики', (await page.locator('.polygon-ua-cats label').count()) === 4 && (await page.locator('.polygon-ua-cats input:checked').count()) === 4);
 	ok(site, 'посилання у списку плагінів', (await (await ctx.request.get(base + '/wp-admin/plugins.php')).text()).includes('options-general.php?page=polygon-ua'));
