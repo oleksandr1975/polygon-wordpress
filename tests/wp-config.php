@@ -11,6 +11,8 @@ define( 'WP_DEBUG', true );
 define( 'WP_DEBUG_LOG', '/tmp/wp-debug.log' );
 define( 'WP_DEBUG_DISPLAY', false );
 define( 'WP_HTTP_BLOCK_EXTERNAL', true );
+define( 'WP_ACCESSIBLE_HOSTS', 'polygon.test' ); // Підставний POLYGON: tests/stub.py.
+define( 'POLYGON_UA_SERVER', 'http://polygon.test:8199/v1/plugin/check' );
 define( 'DISABLE_WP_CRON', true );
 $table_prefix = 'wp_';
 if ( ! defined( 'ABSPATH' ) ) {

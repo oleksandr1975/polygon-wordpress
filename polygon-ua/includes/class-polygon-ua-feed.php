@@ -68,6 +68,11 @@ class Polygon_UA_Feed {
 		if ( ! self::is_request() ) {
 			return;
 		}
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput -- значення лише порівнюємо з власним кодом.
+		$code = isset( $_GET[ self::PARAM ] ) ? wp_unslash( $_GET[ self::PARAM ] ) : '';
+		if ( Polygon_UA_Link::is_code( $code ) ) {
+			Polygon_UA_Link::answer( $code ); // POLYGON «передзвонює» під час перевірки зв'язку.
+		}
 		if ( ! defined( 'DONOTCACHEPAGE' ) ) {
 			define( 'DONOTCACHEPAGE', true ); // Плагіни кешу не мають віддавати стару стрічку.
 		}

@@ -56,6 +56,22 @@
 		show( s.icon );
 	} );
 
+	// Перевірка зв'язку з POLYGON. Відповідь сервер сайту повертає вже готовим безпечним HTML.
+	$( '#polygon-ua-link' ).on( 'click', '#polygon-ua-check', function () {
+		var box = $( '#polygon-ua-link' ), button = $( this );
+		button.prop( 'disabled', true ).after( $( '<span class="description polygon-ua-wait">' ).text( ' ' + s.checking ) );
+		$.ajax( { url: s.ajax, method: 'POST', timeout: 120000, data: { action: 'polygon_ua_check', nonce: s.check } } ).done( function ( answer ) {
+			if ( answer && answer.success && answer.data && answer.data.html ) {
+				box.html( answer.data.html );
+			} else {
+				box.find( '.polygon-ua-wait' ).text( ' ' + s.failed );
+			}
+		} ).fail( function () {
+			box.find( '.polygon-ua-wait' ).text( ' ' + s.failed );
+			button.prop( 'disabled', false );
+		} );
+	} );
+
 	// Чи справді сайт віддає стрічку. Питає браузер, а не сервер: так перевірка не залежить від налаштувань хостингу.
 	function works( url ) {
 		return fetch( url, { cache: 'no-store', credentials: 'omit' } ).then( function ( r ) {

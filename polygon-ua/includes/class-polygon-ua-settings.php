@@ -15,7 +15,7 @@ class Polygon_UA_Settings {
 	const OPTION = 'polygon_ua_settings';
 	const PLAIN  = 'polygon_ua_plain'; // 1 — адреса polygon.xml на цьому сервері не відкривається, даємо запасну.
 	const PAGE   = 'polygon-ua';
-	const HELP   = 'https://polygon.ua/help/partners';
+	const HELP   = Polygon_UA_Link::HELP;
 
 	/**
 	 * Підключає екран до WordPress.
@@ -144,6 +144,9 @@ class Polygon_UA_Settings {
 				'plain'    => (int) get_option( self::PLAIN, 0 ),
 				'ajax'     => admin_url( 'admin-ajax.php' ),
 				'nonce'    => wp_create_nonce( 'polygon_ua_address' ),
+				'check'    => wp_create_nonce( 'polygon_ua_check' ),
+				'checking' => __( 'Перевіряю… Це може тривати до хвилини.', 'polygon-ua' ),
+				'failed'   => __( 'Перевірка не завершилася. Оновіть сторінку і спробуйте ще раз.', 'polygon-ua' ),
 				'icon'     => (string) get_site_icon_url( 512 ),
 				'copied'   => __( 'Скопійовано', 'polygon-ua' ),
 				'choose'   => __( 'Аватарка видання', 'polygon-ua' ),
@@ -189,7 +192,7 @@ class Polygon_UA_Settings {
 	 * @param int $time Час за Гринвічем.
 	 * @return string
 	 */
-	private static function when( int $time ): string {
+	public static function when( int $time ): string {
 		$gmt = gmdate( 'Y-m-d H:i:s', $time );
 		$day = get_date_from_gmt( $gmt, 'Y-m-d' );
 		if ( current_time( 'Y-m-d' ) === $day ) {
@@ -248,6 +251,11 @@ class Polygon_UA_Settings {
 					<a class="button" id="polygon-ua-open" href="<?php echo esc_url( $address ); ?>" target="_blank" rel="noopener"><?php esc_html_e( 'Відкрити', 'polygon-ua' ); ?></a>
 				</div>
 				<p class="description"><?php esc_html_e( 'Нові статті та виправлення потрапляють сюди самі.', 'polygon-ua' ); ?></p>
+			</div>
+
+			<div class="polygon-ua-card">
+				<h2><?php esc_html_e( 'Зв’язок із POLYGON', 'polygon-ua' ); ?></h2>
+				<div id="polygon-ua-link"><?php Polygon_UA_Link::card(); ?></div>
 			</div>
 
 			<form method="post" action="options.php">
