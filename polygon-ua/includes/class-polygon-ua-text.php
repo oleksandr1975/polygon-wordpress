@@ -45,6 +45,10 @@ class Polygon_UA_Text {
 	 */
 	private static function render( WP_Post $post ): string {
 		$raw = preg_replace( '/<!--(?:more.*?|nextpage|noteaser)-->/s', '', $post->post_content );
+		if ( false === stripos( $raw, '<pre' ) ) {
+			// Конструктори сторінок (Elementor) зберігають текст із відступами-табуляціями. Без цього з відступів виходять зайві розриви рядків.
+			$raw = preg_replace( '/[ \n]*\t[ \t\n]*/', ' ', $raw );
+		}
 
 		$previous        = isset( $GLOBALS['post'] ) ? $GLOBALS['post'] : null;
 		$GLOBALS['post'] = $post; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- блоки й шорткоди читають поточну статтю звідси, нижче повертаємо.
